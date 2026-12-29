@@ -2,7 +2,8 @@
 <html lang="fr" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tir à l'arc mobile</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data: blob:;font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' data: blob:;font-src 'self';manifest-src 'self';worker-src 'self';connect-src 'self'">
+<link rel="icon" type="image/png" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#0b3556">
 <style>
 @font-face{font-family:'Barlow';font-weight:400;src:url(barlow-latin-400-normal.woff2)}@font-face{font-family:'Barlow';font-weight:600;src:url(barlow-latin-600-normal.woff2)}@font-face{font-family:'Barlow';font-weight:700;src:url(barlow-latin-700-normal.woff2)}@font-face{font-family:'Barlow Semi Condensed';font-weight:700;src:url(barlow-semi-condensed-latin-700-normal.woff2)}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1826);--ink:light-dark(#0c2136,#eaf2f9);--mut:light-dark(#4d6275,#a3b6c7);--line:light-dark(#d5dfe8,#24394d);--soft:light-dark(#e9f2f9,#13273a);--navy:light-dark(#0b3556,#0e2c46);--act:light-dark(#0b5c96,#7cc4f2);--on:light-dark(#fff,#06192a);--y:#ffd21f;--r:#d9342b;--b:#2a8fd0;--err:light-dark(#b3231b,#ff9189)}
@@ -52,7 +53,7 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600}label.f>*{font-size:
 #graph{width:100%;height:190px;display:block}#graph text{fill:var(--mut);font-size:13px}
 .empty{background:var(--soft);border-radius:16px;padding:22px 18px;display:grid;gap:12px;justify-items:start}
 .v{border-radius:10px;border:1px solid #0c213633;font-weight:700;display:grid;place-items:center;font-family:"Barlow Semi Condensed",sans-serif}
-.cy{background:var(--y);color:#0c2136}.cr{background:var(--r);color:#fff}.cb{background:#1f7fbd;color:#fff}.ck{background:#1b1f24;color:#fff;border-color:#8a99a6}.cw{background:#fff;color:#0c2136}.cm{background:#d3dbe1;color:#0c2136}
+.cy{background:var(--y);color:#0c2136}.cr{background:var(--r);color:#fff}.cb{background:#1a6fa8;color:#fff}.ck{background:#1b1f24;color:#fff;border-color:#8a99a6}.cw{background:#fff;color:#0c2136}.cm{background:#d3dbe1;color:#0c2136}
 .slots{display:flex;gap:8px;justify-content:center}.slots button{width:54px;height:54px;font-size:25px}.slots .no{background:none;border:2px dashed var(--mut);color:var(--mut)}.slots .cur{outline:3px solid var(--b);outline-offset:2px}
 .pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pad button{min-height:58px;font-size:25px}
 .end{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;padding:5px 6px}.end[aria-current]{background:var(--soft);border-radius:8px}.end span{display:flex;gap:4px;flex-wrap:wrap}.end .v{width:28px;height:28px;font-size:15px;border-radius:6px}
@@ -124,8 +125,15 @@ const meda=(k,n,s=64)=>DIMG[k]?.[n]?`<img class="meda${ROND.includes(k)?' rond':
 /* ---- données : copie sur le téléphone + sauvegarde privée du compte ---- */
 const KEY='arcpaca-mobile-v1';let base='',real={},I=real,demo=false,db=null,synced=false,saveSt='local',localOk=true;const dirty=new Set();let flushing=false;
 const okItem=o=>o&&typeof o==='object'&&/^[a-z0-9]{4,20}$/.test(o.id)&&(o.sup||(o.t==='e'&&o.ok&&typeof o.ok==='object'&&Array.isArray(o.faits)&&o.faits.every(f=>f&&typeof f.e==='string')&&Array.isArray(o.dist)&&o.dist.every(q=>q&&+q.e>0&&+q.r>0)&&(o.rep==null||typeof o.rep==='object'))||(o.t==='m'&&/^[a-z0-9]+$/.test(o.aid))||(o.t==='a'&&typeof o.nom==='string'&&CAT.includes(o.cat)&&ARM[o.arme]&&Array.isArray(o.dist)&&o.dist.every(d=>d&&/^[a-z0-9]+$/.test(d.id)&&DI[d.k]))||(o.t==='l'&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(o.img))||(o.t==='c'&&FMT[o.fmt]&&Array.isArray(o.ins)&&o.ins.every(x=>x&&/^[a-z0-9]+$/.test(x.id)&&/^[a-z0-9]+$/.test(x.aid)&&CAT.includes(x.cat)&&ARM[x.arme]&&(x.nb==null||typeof x.nb==='object')&&Array.isArray(x.s)&&x.s.every(e=>e==null||Array.isArray(e)))));
-try{const j=JSON.parse(localStorage.getItem(KEY)||'{}');for(const o of Object.values(j.items||{}))if(okItem(o))real[o.id]=o;(j.dirty||[]).forEach(i=>dirty.add(i))}catch(e){}
-function local(){try{localStorage.setItem(KEY,JSON.stringify({items:real,dirty:[...dirty]}));localOk=true}catch(e){localOk=false}}
+let abime=false;{let brut=null;try{brut=localStorage.getItem(KEY)}catch(e){}
+try{const j=JSON.parse(brut||'{}');for(const o of Object.values(j.items||{}))if(okItem(o))real[o.id]=o;else abime=true;(j.dirty||[]).forEach(i=>dirty.add(i))}catch(e){abime=true}
+if(abime)try{localStorage.setItem(KEY+'-abime',brut)}catch(e){}}
+/* bandeau qui reste affiché tant que le problème existe */
+function alerte(id,msg){let e=document.getElementById('al-'+id);if(!msg){e?.remove();return}if(!e){e=document.createElement('div');e.id='al-'+id;e.setAttribute('role','alert');e.style.cssText='position:relative;z-index:50;background:#8f1d1d;color:#fff;padding:12px 16px;font-weight:600;display:flex;gap:12px;align-items:center';document.body.prepend(e)}e.textContent=msg;const b=document.createElement('button');b.type='button';b.textContent='Fermer';b.style.cssText='margin-left:auto;background:none;color:#fff;border:1px solid #fff;border-radius:8px;padding:8px 12px;font:inherit';b.onclick=()=>e.remove();e.append(b)}
+/* deux onglets ouverts : pour chaque fiche, la plus récente gagne */
+function fusion(){let n=0;try{const j=JSON.parse(localStorage.getItem(KEY)||'{}');for(const o of Object.values(j.items||{}))if(okItem(o)&&(!real[o.id]||(o.maj||0)>(real[o.id].maj||0))){real[o.id]=o;n++}}catch(e){}return n}
+addEventListener('storage',e=>{if(e.key===KEY&&fusion()&&!demo&&!$('#dlg')?.open)render()});
+function local(){fusion();try{localStorage.setItem(KEY,JSON.stringify({items:real,dirty:[...dirty]}));localOk=true;alerte('plein','')}catch(e){localOk=false;alerte('plein','Modification non enregistrée : ce téléphone refuse l’enregistrement (mémoire pleine ou navigation privée). Fais une sauvegarde dans Réglages.')}if(!local.p){local.p=1;navigator.storage?.persist?.().catch(()=>{})}}
 function put(o){o.maj=Date.now();I[o.id]=o;if(demo)return;dirty.add(o.id);local();clearTimeout(put.t);put.t=setTimeout(flush,900)}
 function saveLogo(o){const d=demo,i=I;demo=false;I=real;put(o);demo=d;I=i}
 function drop(o){put({id:o.id,t:o.t,sup:true})}
@@ -294,7 +302,7 @@ const X={
  fl(d){const c=I[d.id],x=X1(d.id,d.x),v=U.v[d.x],n=FMT[c.fmt].f;for(let i=0;i<v;i++)x.s[i]=x.s[i]||[];const e=x.s[v]=x.s[v]||[];for(let i=0;i<n;i++)if(e[i]==null){e[i]=d.v;break}put(c);render()},
  eff(d){const c=I[d.id],x=X1(d.id,d.x);x.s[U.v[d.x]][+d.i]=null;put(c);render()},
  dOk(d){const a=moi(),p=proposer(a).find(q=>q.k===d.v&&q.ar===d.ar);if(!p)return;a.dist.push({id:uid(),k:p.k,arme:p.ar,niv:DI[p.k].lv[p.i],titre:'',date:p.h.co.date,score:p.h.c.t,lieu:p.h.co.nom});put(a);render();toast('Distinction ajoutée')},
- async exp(){let photos=[];try{photos=await PH('readonly',s=>s.getAll())}catch(e){}const j=JSON.stringify({app:'arcpaca-mobile',v:1,items:Object.values(real).filter(o=>!o.sup),photos});try{if(NAT){NAT.sauver('tir-a-l-arc-mobile_'+today()+'.json',j);return}if(!window.claude){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));l.download='tir-a-l-arc-mobile_'+today()+'.json';l.click();return}const w=await window.claude.use('downloads');if(!w)throw{code:'none'};await w.save({filename:'tir-a-l-arc-mobile_'+today()+'.json',data:j});toast('Fichier enregistré')}catch(e){toast(e&&e.code==='none'?'L’enregistrement de fichier n’est pas disponible ici':'Fichier non enregistré')}},
+ async exp(){let photos=[];try{photos=await PH('readonly',s=>s.getAll())}catch(e){}const j=JSON.stringify({app:'arcpaca-mobile',v:1,items:Object.values(real).filter(o=>!o.sup),photos});try{if(NAT){NAT.sauver('tir-a-l-arc-mobile_'+today()+'.json',j);return}if(!window.claude){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));l.download='tir-a-l-arc-mobile_'+today()+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);toast('Fichier de sauvegarde téléchargé');return}const w=await window.claude.use('downloads');if(!w)throw{code:'none'};await w.save({filename:'tir-a-l-arc-mobile_'+today()+'.json',data:j});toast('Fichier enregistré')}catch(e){toast(e&&e.code==='none'?'L’enregistrement de fichier n’est pas disponible ici':'Fichier non enregistré')}},
  imp:()=>$('#file').click(),
  licC:()=>$('#licc').click(),licF:()=>$('#licf').click(),licP(){pourLic(1);toast('Choisis le PDF de ta licence');NAT.docChoisir()},licX(d){sure('Retirer cette photo de licence ?',()=>PH('readwrite',s=>s.delete(d.x)).then(()=>{licV();toast('Photo retirée')}))},async licZ(d){const p=await PH('readonly',s=>s.get(d.x)).catch(()=>null);if(!p)return;D.innerHTML=`<div style="display:grid;gap:12px"><h2>Ma licence</h2><div class="phv"><img src="${esc(p.img)}" alt="Ma licence, toucher pour agrandir" data-a="zoom"></div><p class="mut">Écarte deux doigts pour agrandir, ou touche la photo.</p><button class="btn p" data-a="shut">Fermer</button></div>`;D.showModal()},
  acc:()=>$('#accf').click(),accX:()=>sure('Retirer la photo d’accueil ?',()=>PH('readwrite',s=>s.delete('accueil')).then(()=>{ACC=null;render()})),
@@ -538,5 +546,8 @@ function exemple(){const o={profil:{id:'profil',t:'m',aid:'demoa0',maj:1}};let r
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({demo,U,form:form&&{...form,v:[...D.querySelectorAll('input:not([type=checkbox]),select')].map(e=>[e.id,e.value])}}));
 const start=d=>{if(d?.U)U={...U,...d.U};if(d?.demo){I=exemple();demo=true}render();if(d?.form)try{open(d.form.n,...d.form.args.map(x=>x??undefined));d.form.v.forEach(([i,v])=>{const e=i&&document.getElementById(i);if(e){e.value=v;if(i==='d-k')e.dispatchEvent(new Event('change'))}})}catch(e){}};
 if(hot?.ready)hot.ready(start);else start(hot?.data);
+if(abime)alerte('abime','Une partie des données de ce téléphone était abîmée et n’a pas pu être relue. Restaure ta dernière sauvegarde dans Réglages.');
+/* site seulement : garder la page pour l’ouvrir sans internet */
+if(!NAT&&!window.claude&&location.protocol==='https:')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }
 </script></body></html>
